@@ -1,14 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "export",
   ...(process.env.ZAAD_PAGES_BUILD === "1"
     ? {
+        output: "export",
         basePath: "/zaad-system/admin",
         assetPrefix: "/zaad-system/admin",
+        images: { unoptimized: true },
       }
     : {}),
-  images: { unoptimized: true },
   turbopack: {
     root: __dirname,
     rules: {
