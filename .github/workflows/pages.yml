@@ -37,6 +37,7 @@ jobs:
 
       - name: Install and build portals
         run: |
+          export ZAAD_PAGES_BUILD=1
           mv web/admin/src/app/api /tmp/zaad-admin-api
           cd web/admin
           npm ci
