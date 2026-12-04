@@ -92,6 +92,20 @@ interface ApiApplication {
   rejectionReason?: string | null;
 }
 
+const ADMIN_API_UNAVAILABLE_MESSAGE =
+  "واجهة GitHub Pages للعرض فقط حاليًا؛ يلزم ربط Backend API عام لتسجيل الدخول وتحميل البيانات.";
+
+async function readAdminApiResponse(response: Response) {
+  if (!(response.headers.get("content-type") ?? "").includes("application/json")) {
+    throw new Error(ADMIN_API_UNAVAILABLE_MESSAGE);
+  }
+  try {
+    return (await response.json()) as { data?: unknown; message?: string };
+  } catch {
+    throw new Error("استجابة خادم الإدارة غير صالحة.");
+  }
+}
+
 function mapApplications(rows: unknown): Application[] {
   if (!Array.isArray(rows)) {
     throw new Error("استجابة طلبات التسجيل غير صالحة");
@@ -133,7 +147,7 @@ function mapApplications(rows: unknown): Application[] {
 
 async function fetchApplications(): Promise<Application[] | null> {
   const response = await fetch("/api/applications", { cache: "no-store" });
-  const payload = await response.json() as { data?: unknown; message?: string };
+  const payload = await readAdminApiResponse(response);
   if (response.status === 401) return null;
   if (!response.ok) {
     throw new Error(payload.message ?? "تعذر تحميل طلبات التسجيل");
@@ -226,7 +240,7 @@ function mapAdminRestaurants(rows: unknown): AdminRestaurant[] {
 
 async function fetchAdminRestaurants(): Promise<AdminRestaurant[] | null> {
   const response = await fetch("/api/operations/restaurants", { cache: "no-store" });
-  const payload = await response.json() as { data?: unknown; message?: string };
+  const payload = await readAdminApiResponse(response);
   if (response.status === 401) return null;
   if (!response.ok) throw new Error(payload.message ?? "تعذر تحميل بيانات المطاعم");
   return mapAdminRestaurants(payload.data);
@@ -861,15 +875,7 @@ export default function AdminDashboard() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ login, password }),
       });
-      const contentType = response.headers.get("content-type") ?? "";
-      if (!contentType.includes("application/json")) {
-        throw new Error(
-          "رابط GitHub Pages يعرض الواجهة فقط حاليًا. تسجيل الدخول يحتاج خادم API عام غير مربوط بهذا الموقع.",
-        );
-      }
-      const payload = (await response.json().catch(() => null)) as {
-        message?: unknown;
-      } | null;
+      const payload = await readAdminApiResponse(response);
       if (!response.ok) {
         throw new Error(
           typeof payload?.message === "string"
@@ -1143,8 +1149,14 @@ export default function AdminDashboard() {
             كلمة المرور
             <input required type="password" value={password} onChange={(event) => setPassword(event.target.value)} className="rounded-xl border p-3" />
           </label>
-          {authError && <p role="alert" className="mt-4 text-sm text-red-700">{authError}</p>}
-          {applicationsError && <p className="mt-4 text-sm text-amber-700">{applicationsError}</p>}
+          {(authError || applicationsError) && (
+            <p
+              role="alert"
+              className={`mt-4 text-sm ${authError ? "text-red-700" : "text-amber-700"}`}
+            >
+              {authError || applicationsError}
+            </p>
+          )}
           <button disabled={authBusy} className="mt-6 w-full rounded-xl bg-emerald-700 px-4 py-3 font-semibold text-white disabled:opacity-60">
             {authBusy ? "جارٍ الدخول..." : "دخول"}
           </button>
