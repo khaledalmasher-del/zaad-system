@@ -29,6 +29,12 @@ jobs:
             web/captain-portal/package-lock.json
             web/restaurant-portal/package-lock.json
 
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.9"
+          channel: stable
+          cache: true
+
       - name: Install and build portals
         run: |
           mv web/admin/src/app/api /tmp/zaad-admin-api
@@ -43,34 +49,61 @@ jobs:
           npm ci
           npm run build
 
+      - name: Build Flutter web apps
+        run: |
+          cd mobile_customer
+          flutter pub get
+          flutter build web --release --base-href=/zaad-system/customer/
+          cd ../mobile_driver
+          flutter pub get
+          flutter build web --release --base-href=/zaad-system/driver/
+          cd ../mobile_store
+          flutter pub get
+          flutter build web --release --base-href=/zaad-system/store/
+
       - name: Assemble Pages site
         run: |
           mkdir -p _site
           cp -r web/admin/out _site/admin
           cp -r web/captain-portal/out _site/captain
           cp -r web/restaurant-portal/out _site/restaurant
+          cp -r mobile_customer/build/web _site/customer
+          cp -r mobile_driver/build/web _site/driver
+          cp -r mobile_store/build/web _site/store
           cat > _site/index.html <<'EOF'
           <!doctype html>
           <html lang="ar" dir="rtl">
             <head>
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
-              <title>ZAAD System</title>
+              <title>زاد - منظومة الخدمات</title>
               <style>
-                body { font-family: Arial, sans-serif; background: #090e1a; color: #fff; margin: 0; min-height: 100vh; display: grid; place-items: center; }
-                main { width: min(680px, calc(100% - 40px)); text-align: center; }
-                .links { display: grid; gap: 12px; margin-top: 24px; }
-                a { color: #fff; text-decoration: none; background: #1d2939; border: 1px solid #344054; border-radius: 12px; padding: 16px; }
-                a:hover { background: #27364a; }
+                :root { color-scheme: dark; }
+                * { box-sizing: border-box; }
+                body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; background: radial-gradient(circle at top, #1f3a67 0, #09111f 42%, #050811 100%); color: #fff; margin: 0; min-height: 100vh; display: grid; place-items: center; }
+                main { width: min(980px, calc(100% - 32px)); padding: 48px 0; text-align: center; }
+                .brand { display: inline-grid; place-items: center; width: 76px; height: 76px; border-radius: 24px; background: linear-gradient(135deg, #f4c95d, #e89a38); color: #172033; font-size: 34px; font-weight: 900; box-shadow: 0 18px 60px rgba(244,201,93,.25); }
+                h1 { margin: 18px 0 8px; font-size: clamp(36px, 7vw, 62px); }
+                p { margin: 0 auto 30px; color: #bdc8dc; max-width: 620px; line-height: 1.8; }
+                .links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+                a { min-height: 112px; display: flex; align-items: center; justify-content: center; color: #fff; text-decoration: none; background: rgba(25,39,65,.82); border: 1px solid rgba(255,255,255,.11); border-radius: 18px; padding: 18px; font-weight: 800; backdrop-filter: blur(12px); box-shadow: 0 16px 40px rgba(0,0,0,.18); transition: .18s ease; }
+                a:hover { transform: translateY(-4px); border-color: #f4c95d; background: rgba(37,55,88,.95); }
+                .caption { display: block; margin-top: 7px; color: #9dacC5; font-size: 13px; font-weight: 500; }
+                @media (max-width: 720px) { .links { grid-template-columns: 1fr; } main { padding: 28px 0; } }
               </style>
             </head>
             <body>
               <main>
+                <div class="brand">ز</div>
                 <h1>نظام زاد</h1>
+                <p>منصة متكاملة لإدارة طلبات المطاعم والتوصيل والمالية عبر تطبيقات مخصصة لكل مستخدم.</p>
                 <div class="links">
-                  <a href="./admin/">لوحة الإدارة</a>
-                  <a href="./captain/">بوابة الكباتن</a>
-                  <a href="./restaurant/">بوابة المطاعم</a>
+                  <a href="./admin/">لوحة الإدارة<span class="caption">Admin Portal</span></a>
+                  <a href="./captain/">بوابة الكباتن<span class="caption">Captain Portal</span></a>
+                  <a href="./restaurant/">بوابة المطاعم<span class="caption">Restaurant Portal</span></a>
+                  <a href="./customer/">تطبيق العميل<span class="caption">Customer App</span></a>
+                  <a href="./driver/">تطبيق السائق<span class="caption">Driver App</span></a>
+                  <a href="./store/">تطبيق المتجر<span class="caption">Store App</span></a>
                 </div>
               </main>
             </body>
