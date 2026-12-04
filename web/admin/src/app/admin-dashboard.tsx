@@ -861,8 +861,22 @@ export default function AdminDashboard() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ login, password }),
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.message ?? "تعذر تسجيل الدخول");
+      const contentType = response.headers.get("content-type") ?? "";
+      if (!contentType.includes("application/json")) {
+        throw new Error(
+          "رابط GitHub Pages يعرض الواجهة فقط حاليًا. تسجيل الدخول يحتاج خادم API عام غير مربوط بهذا الموقع.",
+        );
+      }
+      const payload = (await response.json().catch(() => null)) as {
+        message?: unknown;
+      } | null;
+      if (!response.ok) {
+        throw new Error(
+          typeof payload?.message === "string"
+            ? payload.message
+            : "تعذر تسجيل الدخول",
+        );
+      }
       await loadApplications();
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : "تعذر تسجيل الدخول");
