@@ -31,9 +31,17 @@ jobs:
 
       - name: Install and build portals
         run: |
-          cd web/admin && npm ci && npm run build
-          cd ../captain-portal && npm ci && npm run build
-          cd ../restaurant-portal && npm ci && npm run build
+          mv web/admin/src/app/api /tmp/zaad-admin-api
+          cd web/admin
+          npm ci
+          npm run build
+          mv /tmp/zaad-admin-api src/app/api
+          cd ../captain-portal
+          npm ci
+          npm run build
+          cd ../restaurant-portal
+          npm ci
+          npm run build
 
       - name: Assemble Pages site
         run: |
