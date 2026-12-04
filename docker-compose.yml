@@ -1,0 +1,99 @@
+services:
+  postgres-core:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: zaad
+      POSTGRES_PASSWORD: zaad_dev_password
+      POSTGRES_DB: zaad_core
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_core_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zaad -d zaad_core"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-accounting:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: zaad_acc
+      POSTGRES_PASSWORD: zaad_acc_password
+      POSTGRES_DB: zaad_accounting
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_acc_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zaad_acc -d zaad_accounting"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  accounting-service:
+    build:
+      context: ./accounting_service
+    restart: unless-stopped
+    environment:
+      PORT: "4000"
+      ACCOUNTING_DATABASE_URL: postgres://zaad_acc:zaad_acc_password@postgres-accounting:5432/zaad_accounting
+      INTERNAL_WEBHOOK_SECRET: ${ACCOUNTING_WEBHOOK_SECRET:-dev-accounting-secret}
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres-accounting:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: "3000"
+      DB_HOST: postgres-core
+      DB_PORT: "5432"
+      DB_USER: zaad
+      DB_PASSWORD: zaad_dev_password
+      DB_NAME: zaad_core
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:-zaad-docker-dev-jwt-secret-at-least-32-chars}
+      AUTH_OTP_PEPPER: ${AUTH_OTP_PEPPER:-zaad-docker-dev-otp-pepper-at-least-32-chars}
+      ACCOUNTING_SERVICE_URL: http://accounting-service:4000
+      ACCOUNTING_WEBHOOK_SECRET: ${ACCOUNTING_WEBHOOK_SECRET:-dev-accounting-secret}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev-payment-secret}
+      ORDER_TAX_RATE_PERCENT: "0"
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres-core:
+        condition: service_healthy
+      accounting-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web-admin:
+    build:
+      context: ./web/admin
+    restart: unless-stopped
+    environment:
+      ZAAD_API_BASE_URL: http://backend:3000/api/v1
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:3000/api/v1
+    ports:
+      - "3001:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  pg_core_data:
+  pg_acc_data:

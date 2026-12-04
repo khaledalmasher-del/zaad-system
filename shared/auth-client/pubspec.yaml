@@ -1,0 +1,12 @@
+name: zaad_auth
+description: Shared secure authentication client for Zaad Flutter apps.
+publish_to: none
+
+environment:
+  sdk: ^3.10.8
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^9.2.4
+  http: ^1.6.0

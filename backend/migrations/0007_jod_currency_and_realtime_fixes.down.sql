@@ -1,0 +1,12 @@
+BEGIN;
+
+DROP TABLE IF EXISTS device_tokens;
+
+ALTER TABLE orders ALTER COLUMN currency_code SET DEFAULT 'SAR';
+ALTER TABLE payments ALTER COLUMN currency_code SET DEFAULT 'SAR';
+ALTER TABLE products ALTER COLUMN currency_code SET DEFAULT 'SAR';
+ALTER TABLE commissions ALTER COLUMN currency_code SET DEFAULT 'SAR';
+ALTER TABLE wallets ALTER COLUMN currency_code SET DEFAULT 'SAR';
+ALTER TABLE settlements ALTER COLUMN currency_code SET DEFAULT 'SAR';
+
+COMMIT;

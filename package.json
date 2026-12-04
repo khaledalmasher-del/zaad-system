@@ -1,0 +1,30 @@
+{
+  "name": "zaad-system",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "api:dev": "cd backend && npm run dev",
+    "api:start": "cd backend && npm start",
+    "api:check": "cd backend && npm run check",
+    "admin:dev": "cd web\\admin && npm run dev",
+    "restaurant:dev": "cd web\\restaurant-portal && npm run dev",
+    "captain:dev": "cd web\\captain-portal && npm run dev",
+    "web:lint": "cd web\\admin && npm run lint && cd ..\\restaurant-portal && npm run lint && cd ..\\captain-portal && npm run lint",
+    "web:build": "cd web\\admin && npm run build && cd ..\\restaurant-portal && npm run build && cd ..\\captain-portal && npm run build"
+  },
+  "description": "",
+  "main": "index.js",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
